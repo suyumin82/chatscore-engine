@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout source repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           fetch-depth: 0
 
@@ -28,7 +28,7 @@ jobs:
           node-version: 22
 
       - name: Checkout publish repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           repository: openclaw/docs
           token: ${{ secrets.OPENCLAW_DOCS_SYNC_TOKEN }}
