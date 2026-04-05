@@ -55,6 +55,13 @@ import type { AppViewState } from "./app-view-state.ts";
 import { normalizeAssistantIdentity } from "./assistant-identity.ts";
 import { exportChatMarkdown } from "./chat/export.ts";
 import {
+  clearAuthSession,
+  loginWithAgentApi,
+  persistAuthSession,
+  readAuthSession,
+  type ControlUiAuthSession,
+} from "./control-ui-auth.ts";
+import {
   loadToolsEffective as loadToolsEffectiveInternal,
   refreshVisibleToolsEffectiveForCurrentSession as refreshVisibleToolsEffectiveForCurrentSessionInternal,
 } from "./controllers/agents.ts";
@@ -127,12 +134,18 @@ export class OpenClawApp extends LitElement {
   clientInstanceId = generateUUID();
   connectGeneration = 0;
   @state() settings: UiSettings = loadSettings();
+  @state() authSession: ControlUiAuthSession | null = readAuthSession();
   constructor() {
     super();
     if (isSupportedLocale(this.settings.locale)) {
       void i18n.setLocale(this.settings.locale);
     }
   }
+  @state() authEmail = this.authSession?.email ?? "";
+  @state() authPassword = "";
+  @state() authLoading = false;
+  @state() authError: string | null = null;
+  @state() loginAdvancedOpen = false;
   @state() password = "";
   @state() loginShowGatewayToken = false;
   @state() loginShowGatewayPassword = false;
@@ -549,7 +562,52 @@ export class OpenClawApp extends LitElement {
   }
 
   connect() {
+    if (!this.authSession) {
+      this.authError = "Sign in to ChatScore before connecting to the workspace.";
+      return;
+    }
     connectGatewayInternal(this as unknown as Parameters<typeof connectGatewayInternal>[0]);
+  }
+
+  async signIn() {
+    if (this.authLoading) {
+      return;
+    }
+    const email = this.authEmail.trim().toLowerCase();
+    const password = this.authPassword;
+    if (!email || !password) {
+      this.authError = "Email and password are required.";
+      return;
+    }
+    this.authLoading = true;
+    this.authError = null;
+    this.lastError = null;
+    try {
+      const session = await loginWithAgentApi({ email, password });
+      this.authSession = session;
+      persistAuthSession(session);
+      this.authEmail = session.email;
+      this.authPassword = "";
+      this.tab = "chat";
+      this.connect();
+    } catch (error) {
+      this.authError = error instanceof Error ? error.message : "Unable to sign in right now";
+    } finally {
+      this.authLoading = false;
+    }
+  }
+
+  signOut() {
+    clearAuthSession();
+    this.authSession = null;
+    this.authPassword = "";
+    this.authError = null;
+    this.connected = false;
+    this.hello = null;
+    this.lastError = null;
+    this.lastErrorCode = null;
+    this.client?.stop();
+    this.client = null;
   }
 
   handleChatScroll(event: Event) {

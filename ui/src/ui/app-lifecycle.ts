@@ -16,6 +16,7 @@ import {
   syncTabWithLocation,
   syncThemeWithSettings,
 } from "./app-settings.ts";
+import type { ControlUiAuthSession } from "./control-ui-auth.ts";
 import { loadControlUiBootstrapConfig } from "./controllers/control-ui-bootstrap.ts";
 import type { Tab } from "./navigation.ts";
 
@@ -24,6 +25,7 @@ type LifecycleHost = {
   client?: { stop: () => void } | null;
   connectGeneration: number;
   connected?: boolean;
+  authSession: ControlUiAuthSession | null;
   tab: Tab;
   assistantName: string;
   assistantAvatar: string | null;
@@ -52,7 +54,7 @@ export function handleConnected(host: LifecycleHost) {
   attachThemeListener(host as unknown as Parameters<typeof attachThemeListener>[0]);
   window.addEventListener("popstate", host.popStateHandler);
   void bootstrapReady.finally(() => {
-    if (host.connectGeneration !== connectGeneration) {
+    if (host.connectGeneration !== connectGeneration || !host.authSession) {
       return;
     }
     connectGateway(host as unknown as Parameters<typeof connectGateway>[0]);

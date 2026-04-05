@@ -1,130 +1,178 @@
 import { html } from "lit";
-import { t } from "../../i18n/index.ts";
 import type { AppViewState } from "../app-view-state.ts";
-import { icons } from "../icons.ts";
-import { normalizeBasePath } from "../navigation.ts";
-import { agentLogoUrl } from "./agents-utils.ts";
-import { renderConnectCommand } from "./connect-command.ts";
+
+const CHAT_SCORE_LOGO = "/chatscore-logo.png";
 
 export function renderLoginGate(state: AppViewState) {
-  const basePath = normalizeBasePath(state.basePath ?? "");
-  const faviconSrc = agentLogoUrl(basePath);
+  const authCta = state.authLoading ? "Signing in…" : "Sign in to ChatScore";
+  const reconnectCta = state.connected ? "Connected" : "Open workspace dashboard";
+  const workspaceLabel = state.authSession?.workspace?.name ?? "your workspace";
+  const signedIn = Boolean(state.authSession);
 
   return html`
-    <div class="login-gate">
-      <div class="login-gate__card">
-        <div class="login-gate__header">
-          <img class="login-gate__logo" src=${faviconSrc} alt="OpenClaw" />
-          <div class="login-gate__title">OpenClaw</div>
-          <div class="login-gate__sub">${t("login.subtitle")}</div>
+    <div class="login-gate login-gate--chatscore">
+      <section class="login-gate__hero">
+        <div class="login-gate__hero-copy">
+          <div class="login-gate__eyebrow">ChatScore workspace</div>
+          <h1>Own the inbox. Route the work. Keep every reply accountable.</h1>
+          <p>
+            Sign in with your ChatScore account to enter ${workspaceLabel} and continue into the
+            OpenClaw operations dashboard.
+          </p>
         </div>
+
+        <div class="login-gate__preview">
+          <div class="login-gate__preview-badge">Lead routing</div>
+          <div class="login-gate__preview-grid">
+            <article>
+              <span>New inbound</span>
+              <strong>WhatsApp • 18 unread</strong>
+              <small>Auto-qualified and ready for assignment</small>
+            </article>
+            <article>
+              <span>AI score</span>
+              <strong>92 / 100</strong>
+              <small>High-intent prospect detected</small>
+            </article>
+            <article>
+              <span>Next best action</span>
+              <strong>Reply within 4 min</strong>
+              <small>Suggested follow-up drafted and queued</small>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="login-gate__card">
+        <div class="login-gate__brand">
+          <img class="login-gate__logo" src=${CHAT_SCORE_LOGO} alt="ChatScore" />
+          <div>
+            <div class="login-gate__title">ChatScore Control Center</div>
+            <div class="login-gate__sub">
+              Sign in with the Agent API account for this workspace.
+            </div>
+          </div>
+        </div>
+
         <div class="login-gate__form">
-          <label class="field">
-            <span>${t("overview.access.wsUrl")}</span>
-            <input
-              .value=${state.settings.gatewayUrl}
-              @input=${(e: Event) => {
-                const v = (e.target as HTMLInputElement).value;
-                state.applySettings({ ...state.settings, gatewayUrl: v });
-              }}
-              placeholder="ws://127.0.0.1:18789"
-            />
-          </label>
-          <label class="field">
-            <span>${t("overview.access.token")}</span>
-            <div class="login-gate__secret-row">
-              <input
-                type=${state.loginShowGatewayToken ? "text" : "password"}
-                autocomplete="off"
-                spellcheck="false"
-                .value=${state.settings.token}
-                @input=${(e: Event) => {
-                  const v = (e.target as HTMLInputElement).value;
-                  state.applySettings({ ...state.settings, token: v });
-                }}
-                placeholder="OPENCLAW_GATEWAY_TOKEN (${t("login.passwordPlaceholder")})"
-                @keydown=${(e: KeyboardEvent) => {
-                  if (e.key === "Enter") {
-                    state.connect();
-                  }
-                }}
-              />
-              <button
-                type="button"
-                class="btn btn--icon ${state.loginShowGatewayToken ? "active" : ""}"
-                title=${state.loginShowGatewayToken ? "Hide token" : "Show token"}
-                aria-label="Toggle token visibility"
-                aria-pressed=${state.loginShowGatewayToken}
-                @click=${() => {
-                  state.loginShowGatewayToken = !state.loginShowGatewayToken;
-                }}
-              >
-                ${state.loginShowGatewayToken ? icons.eye : icons.eyeOff}
-              </button>
-            </div>
-          </label>
-          <label class="field">
-            <span>${t("overview.access.password")}</span>
-            <div class="login-gate__secret-row">
-              <input
-                type=${state.loginShowGatewayPassword ? "text" : "password"}
-                autocomplete="off"
-                spellcheck="false"
-                .value=${state.password}
-                @input=${(e: Event) => {
-                  const v = (e.target as HTMLInputElement).value;
-                  state.password = v;
-                }}
-                placeholder="${t("login.passwordPlaceholder")}"
-                @keydown=${(e: KeyboardEvent) => {
-                  if (e.key === "Enter") {
-                    state.connect();
-                  }
-                }}
-              />
-              <button
-                type="button"
-                class="btn btn--icon ${state.loginShowGatewayPassword ? "active" : ""}"
-                title=${state.loginShowGatewayPassword ? "Hide password" : "Show password"}
-                aria-label="Toggle password visibility"
-                aria-pressed=${state.loginShowGatewayPassword}
-                @click=${() => {
-                  state.loginShowGatewayPassword = !state.loginShowGatewayPassword;
-                }}
-              >
-                ${state.loginShowGatewayPassword ? icons.eye : icons.eyeOff}
-              </button>
-            </div>
-          </label>
-          <button class="btn primary login-gate__connect" @click=${() => state.connect()}>
-            ${t("common.connect")}
-          </button>
+          ${signedIn
+            ? html`
+                <div class="login-gate__session-pill">
+                  <strong>${state.authSession?.fullName}</strong>
+                  <span>${state.authSession?.email}</span>
+                  ${state.authSession?.workspace
+                    ? html`<small
+                        >${state.authSession.workspace.name} ·
+                        ${state.authSession.workspace.role}</small
+                      >`
+                    : ""}
+                </div>
+                <button class="btn primary login-gate__connect" @click=${() => state.connect()}>
+                  ${reconnectCta}
+                </button>
+                <button class="btn login-gate__secondary" @click=${() => state.signOut()}>
+                  Sign out
+                </button>
+              `
+            : html`
+                <label class="field">
+                  <span>Email</span>
+                  <input
+                    type="email"
+                    autocomplete="username"
+                    .value=${state.authEmail}
+                    @input=${(e: Event) => {
+                      state.authEmail = (e.target as HTMLInputElement).value;
+                    }}
+                    @keydown=${(e: KeyboardEvent) => {
+                      if (e.key === "Enter") {
+                        void state.signIn();
+                      }
+                    }}
+                    placeholder="you@company.com"
+                  />
+                </label>
+
+                <label class="field">
+                  <span>Password</span>
+                  <input
+                    type="password"
+                    autocomplete="current-password"
+                    .value=${state.authPassword}
+                    @input=${(e: Event) => {
+                      state.authPassword = (e.target as HTMLInputElement).value;
+                    }}
+                    @keydown=${(e: KeyboardEvent) => {
+                      if (e.key === "Enter") {
+                        void state.signIn();
+                      }
+                    }}
+                    placeholder="Enter your ChatScore password"
+                  />
+                </label>
+
+                <button
+                  class="btn primary login-gate__connect"
+                  ?disabled=${state.authLoading}
+                  @click=${() => void state.signIn()}
+                >
+                  ${authCta}
+                </button>
+              `}
         </div>
+
+        ${state.authError
+          ? html`<div class="callout danger login-gate__callout">
+              <div>${state.authError}</div>
+            </div>`
+          : ""}
         ${state.lastError
-          ? html`<div class="callout danger" style="margin-top: 14px;">
+          ? html`<div class="callout danger login-gate__callout">
               <div>${state.lastError}</div>
             </div>`
           : ""}
-        <div class="login-gate__help">
-          <div class="login-gate__help-title">${t("overview.connection.title")}</div>
-          <ol class="login-gate__steps">
-            <li>
-              ${t("overview.connection.step1")}${renderConnectCommand("openclaw gateway run")}
-            </li>
-            <li>${t("overview.connection.step2")} ${renderConnectCommand("openclaw dashboard")}</li>
-            <li>${t("overview.connection.step3")}</li>
-          </ol>
-          <div class="login-gate__docs">
-            <a
-              class="session-link"
-              href="https://docs.openclaw.ai/web/dashboard"
-              target="_blank"
-              rel="noreferrer"
-              >${t("overview.connection.docsLink")}</a
-            >
-          </div>
-        </div>
-      </div>
+
+        <button
+          type="button"
+          class="login-gate__advanced-toggle"
+          @click=${() => {
+            state.loginAdvancedOpen = !state.loginAdvancedOpen;
+          }}
+        >
+          ${state.loginAdvancedOpen ? "Hide" : "Show"} advanced gateway settings
+        </button>
+
+        ${state.loginAdvancedOpen
+          ? html`
+              <div class="login-gate__advanced">
+                <label class="field">
+                  <span>Gateway URL</span>
+                  <input
+                    .value=${state.settings.gatewayUrl}
+                    @input=${(e: Event) => {
+                      const v = (e.target as HTMLInputElement).value;
+                      state.applySettings({ ...state.settings, gatewayUrl: v });
+                    }}
+                    placeholder="ws://127.0.0.1:18789"
+                  />
+                </label>
+                <label class="field">
+                  <span>Gateway password (optional)</span>
+                  <input
+                    type=${state.loginShowGatewayPassword ? "text" : "password"}
+                    autocomplete="off"
+                    spellcheck="false"
+                    .value=${state.password}
+                    @input=${(e: Event) => {
+                      state.password = (e.target as HTMLInputElement).value;
+                    }}
+                    placeholder="Only needed when gateway password auth is enabled"
+                  />
+                </label>
+              </div>
+            `
+          : ""}
+      </section>
     </div>
   `;
 }

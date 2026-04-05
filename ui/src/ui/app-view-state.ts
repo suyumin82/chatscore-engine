@@ -1,5 +1,6 @@
 import type { EventLogEntry } from "./app-events.ts";
 import type { CompactionStatus, FallbackStatus } from "./app-tool-stream.ts";
+import type { ControlUiAuthSession } from "./control-ui-auth.ts";
 import type { CronModelSuggestionsState, CronState } from "./controllers/cron.ts";
 import type { DevicePairingList } from "./controllers/devices.ts";
 import type { ExecApprovalRequest } from "./controllers/exec-approval.ts";
@@ -43,6 +44,12 @@ import type { SessionLogEntry } from "./views/usage.ts";
 
 export type AppViewState = {
   settings: UiSettings;
+  authSession: ControlUiAuthSession | null;
+  authLoading: boolean;
+  authError: string | null;
+  authEmail: string;
+  authPassword: string;
+  loginAdvancedOpen: boolean;
   password: string;
   loginShowGatewayToken: boolean;
   loginShowGatewayPassword: boolean;
@@ -333,6 +340,8 @@ export type AppViewState = {
     client: GatewayBrowserClient | null;
     refreshSessionsAfterChat: Set<string>;
     connect: () => void;
+    signIn: () => Promise<void>;
+    signOut: () => void;
     setTab: (tab: Tab) => void;
     setTheme: (theme: ThemeName, context?: ThemeTransitionContext) => void;
     setThemeMode: (mode: ThemeMode, context?: ThemeTransitionContext) => void;
